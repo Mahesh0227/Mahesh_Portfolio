@@ -1,333 +1,646 @@
-import React, { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 import {
-  FaEnvelope, FaLinkedin, FaGithub, FaBars, FaTimes, FaArrowRight, FaDownload,
-  FaMapMarkerAlt, FaGraduationCap, FaCertificate, FaPaperPlane, FaJava, FaAws,
-  FaCss3Alt, FaRupeeSign, FaServer, FaRobot, FaCode, FaPlug, FaBriefcase,
-  FaExternalLinkAlt,
+  FaArrowRight, FaArrowUp, FaBars, FaBriefcase, FaCertificate, FaCheck, FaCode, FaCopy,
+  FaDownload, FaEnvelope, FaExternalLinkAlt, FaGithub, FaGraduationCap, FaHome, FaLinkedin,
+  FaMapMarkerAlt, FaMoon, FaPaperPlane, FaPause, FaPhone, FaPlay, FaProjectDiagram, FaPython,
+  FaSearch, FaSun, FaTimes, FaWhatsapp,
 } from "react-icons/fa";
-import { MdPayments, MdOutlineAutoAwesome } from "react-icons/md";
+import { FaJava } from "react-icons/fa";
+import { MdOutlineAutoAwesome } from "react-icons/md";
+import { SiReact } from "react-icons/si";
 import {
-  SiSpringboot, SiSpringsecurity, SiPython, SiFastapi, SiNodedotjs, SiExpress,
-  SiApachemaven, SiJsonwebtokens, SiOpenai, SiSelenium, SiHtml5, SiJavascript,
-  SiReact, SiTailwindcss, SiVite, SiMysql, SiDocker, SiGit, SiGithub, SiPostman,
-  SiAppian, SiWhatsapp, SiGmail, SiNpm,
-} from "react-icons/si";
+  CERTS, CONCEPTS, EDUCATION, EMAIL, EXPERIENCES, GITHUB_URL, IMPACT_PILLARS,
+  LINKEDIN_URL, LOCATION, MARQUEE_ITEMS, NAV, PHONE, PHONE_HREF, PROJECTS,
+  PROJECT_FILTERS, RESUME_SUMMARY, RESUME_URL, ROLES, SERVICES, STATS, STEPS, TECH,
+  WHATSAPP_HREF,
+} from "./data/portfolioData";
+import NeuralCanvas from "./components/NeuralCanvas";
+import TiltCard from "./components/TiltCard";
+import BentoShowcase from "./components/BentoShowcase";
+import PromptPlayground from "./components/PromptPlayground";
+import SkillsShowcase from "./components/SkillsShowcase";
+import SdlcFlow from "./components/SdlcFlow";
+import InteractiveCursor from "./components/InteractiveCursor";
+import PreviewModal, { BrowserFrame, Shot } from "./components/PreviewModal";
+import useSmoothScroll from "./hooks/useSmoothScroll";
+import FleetMock from "./components/FleetMock";
+import CommandPalette from "./components/CommandPalette";
+import ResumeModal from "./components/ResumeModal";
 
-// ── Data ────────────────────────────────────────────────────────────────────
-const NAV = [
-  ["home", "Home"], ["about", "About"], ["services", "Services"], ["skills", "Skills"],
-  ["projects", "Work"], ["experience", "Experience"], ["contact", "Contact"],
-];
+const go = (id) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduced =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+};
 
-const TECH = [
-  {
-    group: "Backend",
-    items: [
-      { name: "Java", Icon: FaJava, color: "#ED8B00" },
-      { name: "Spring Boot", Icon: SiSpringboot, color: "#6DB33F" },
-      { name: "Spring Security", Icon: SiSpringsecurity, color: "#6DB33F" },
-      { name: "Python", Icon: SiPython, color: "#3776AB" },
-      { name: "FastAPI", Icon: SiFastapi, color: "#009688" },
-      { name: "Node.js", Icon: SiNodedotjs, color: "#5FA04E" },
-      { name: "Express.js", Icon: SiExpress, color: "#222222" },
-      { name: "Maven", Icon: SiApachemaven, color: "#C71A36" },
-      { name: "JWT", Icon: SiJsonwebtokens, color: "#D63AFF" },
-    ],
-  },
-  {
-    group: "Frontend",
-    items: [
-      { name: "HTML5", Icon: SiHtml5, color: "#E34F26" },
-      { name: "CSS3", Icon: FaCss3Alt, color: "#1572B6" },
-      { name: "JavaScript", Icon: SiJavascript, color: "#F0C400" },
-      { name: "React", Icon: SiReact, color: "#00B7DB" },
-      { name: "Tailwind CSS", Icon: SiTailwindcss, color: "#06B6D4" },
-      { name: "Vite", Icon: SiVite, color: "#646CFF" },
-    ],
-  },
-  {
-    group: "AI & Automation",
-    items: [
-      { name: "OpenAI API", Icon: SiOpenai, color: "#10A37F" },
-      { name: "Selenium", Icon: SiSelenium, color: "#43B02A" },
-      { name: "LLMs", Icon: FaRobot, color: "#8B6CF0" },
-      { name: "Sensible AI", Icon: MdOutlineAutoAwesome, color: "#F59E0B" },
-    ],
-  },
-  {
-    group: "Database, Cloud & Tools",
-    items: [
-      { name: "MySQL", Icon: SiMysql, color: "#4479A1" },
-      { name: "Docker", Icon: SiDocker, color: "#2496ED" },
-      { name: "AWS", Icon: FaAws, color: "#FF9900" },
-      { name: "Git", Icon: SiGit, color: "#F05032" },
-      { name: "GitHub", Icon: SiGithub, color: "#181717" },
-      { name: "Postman", Icon: SiPostman, color: "#FF6C37" },
-      { name: "Appian", Icon: SiAppian, color: "#2322F0" },
-      { name: "npm", Icon: SiNpm, color: "#CB3837" },
-    ],
-  },
-  {
-    group: "Integrations",
-    items: [
-      { name: "Cashfree", Icon: MdPayments, color: "#00A67E" },
-      { name: "SabPaisa", Icon: FaRupeeSign, color: "#E8602C" },
-      { name: "WhatsApp", Icon: SiWhatsapp, color: "#25D366" },
-      { name: "Email", Icon: SiGmail, color: "#EA4335" },
-    ],
-  },
-];
-
-const CONCEPTS = ["OOP", "Multithreading", "RBAC", "MVC Architecture", "REST APIs", "JDBC", "Prompt Engineering", "SenseML"];
-
-const SERVICES = [
-  { Icon: FaServer, color: "#F59E0B", title: "Backend Development", text: "Secure, scalable REST APIs and services with Java, Spring Boot, Python and FastAPI." },
-  { Icon: FaRobot, color: "#8B6CF0", title: "AI Document Automation", text: "LLM prompts and SenseML queries that extract data from 100+ document types at 90–95% accuracy." },
-  { Icon: FaCode, color: "#4F8DF7", title: "Full-Stack Web Apps", text: "Booking sites, admin portals and dashboards with React, Node.js, Spring Boot and MySQL." },
-  { Icon: FaPlug, color: "#10B3A3", title: "Payments & Integrations", text: "Cashfree and SabPaisa payments, WhatsApp and email automation, deployed and monitored." },
-];
-
-const PROJECTS = [
-  {
-    title: "NRK Travels", kind: "Booking Website", grad: ["#dfe8ff", "#c9b8ff"], Icons: [SiReact, SiVite, SiTailwindcss],
-    description: "Booking website with SabPaisa payments, plus SEO and mobile performance improvements. Built end to end as a freelance project.",
-    tags: ["React", "Vite", "Tailwind CSS", "SabPaisa"],
-    slug: "nrk-travels", preview: "https://www.nrktravels.in/",
-    links: [{ label: "Visit Site", url: "https://www.nrktravels.in/" }],
-  },
-  {
-    title: "BSH Taxi Services", kind: "Booking Website", grad: ["#ffe3d6", "#e3c9ff"], Icons: [SiReact, SiWhatsapp, SiGmail],
-    description: "Booking website with Cashfree payments and automated WhatsApp and email notifications for trip assignment, start and cancellation.",
-    tags: ["React", "Cashfree", "WhatsApp", "Email Automation"],
-    slug: "bsh-taxi", preview: "https://www.bshtaxiservices.com/",
-    links: [{ label: "Visit Site", url: "https://www.bshtaxiservices.com/" }],
-  },
-  {
-    title: "BSH Accounts", kind: "Expense & Income Management", grad: ["#d6f3e6", "#c7d9ff"], Icons: [SiNodedotjs, SiExpress, SiMysql],
-    description: "Full-stack income and expense tracker with role-based access, JWT authentication, file uploads and monthly/yearly reports.",
-    tags: ["Node.js", "Express", "MySQL", "JWT"],
-    slug: "bsh-accounts", preview: "https://exp.bshtaxiservices.com/",
-    links: [
-      { label: "Live", url: "https://exp.bshtaxiservices.com/" },
-      { label: "GitHub", url: "https://github.com/Mahesh0227/BSH_Accounts" },
-    ],
-  },
-  {
-    title: "NRK Fleet Management", kind: "Fleet & Trip Management", grad: ["#d9e6ff", "#d6f3e6"], Icons: [SiReact, SiNodedotjs, SiMysql],
-    description: "Professional fleet and trip management system for NRK Travels to manage vehicles, trips and day-to-day accounts in one place.",
-    tags: ["Fleet Management", "Trips", "Accounts", "Dashboard"],
-    slug: "nrk-fleet", mock: "fleet", preview: "https://nrktravelsaccounts.com/",
-    links: [{ label: "Live", url: "https://nrktravelsaccounts.com/" }],
-  },
-  {
-    title: "Medha XL Admin Portal", kind: "Admin Dashboard", grad: ["#e0f0d4", "#bfe0ff"], Icons: [SiSpringboot, SiTailwindcss, SiJavascript],
-    description: "Admin portal with a dashboard for student registration, fee tracking, batch scheduling and payment reports, with search and filtering.",
-    tags: ["Spring Boot", "Tailwind CSS", "HTML", "JavaScript"],
-    slug: "medha-xl", preview: "https://www.medhatest.com/",
-    links: [
-      { label: "Live", url: "https://www.medhatest.com/" },
-      { label: "GitHub", url: "https://github.com/Mahesh0227/live-project" },
-    ],
-  },
-  {
-    title: "HTML to Excel Converter", kind: "Appian Plugin", grad: ["#ffeccc", "#d9d2ff"], Icons: [FaJava, SiSpringboot, SiAppian],
-    description: "Full-stack plugin that converts HTML tables with merged and nested cells into .xlsx and .csv files for Appian reporting.",
-    tags: ["Java", "Spring Boot", "SheetJS", "Appian"],
-    links: [],
-  },
-  {
-    title: "LinkedIn AI Agent", kind: "AI Automation", grad: ["#d9e6ff", "#f0d2ff"], Icons: [SiPython, SiSelenium, SiOpenai],
-    description: "AI agent that browses LinkedIn profiles and automates connection requests and LLM-generated personalized messages, with session management and rate limiting.",
-    tags: ["Python", "Selenium", "OpenAI API", "LLMs"],
-    links: [],
-  },
-];
-
-const STEPS = [
-  ["Understand", "Clarify the problem, users and constraints before writing code."],
-  ["Design", "Plan the data model, APIs and architecture."],
-  ["Build", "Write clean, tested code with Java, Python and React."],
-  ["Test", "Debug, test and review with real-world scenarios."],
-  ["Deploy", "Ship with Docker and AWS, then monitor and improve."],
-];
-
-const EXPERIENCES = [
-  {
-    role: "Junior Software Engineer", company: "Tech Tammina LLC — Hyderabad, India", duration: "Aug 2025 – Present", current: true,
-    groups: [
-      { heading: "AI Document Automation (Sensible AI)", points: ["Automated insurance document extraction (policy renewals, ACORD forms) with Sensible AI, LLM prompts and SenseML queries across 100+ document types at 90–95% accuracy, reducing processing time from hours to seconds."] },
-      { heading: "HTML to Excel Converter Plugin (Nov 2025 – Jan 2026)", points: ["Developed a full-stack plugin (Java, Spring Boot, SheetJS) that converts HTML tables with merged and nested cells into .xlsx and .csv files for Appian reporting."] },
-      { heading: "Agency Management System (AMS) & Fleet Management System (Feb 2026 – Present)", points: ["Worked on backend modules, support and debugging in Python (FastAPI) for AMS and the role-based Fleet Management System in production, containerized with Docker and deployed on AWS; fixed authentication/token and payment-flow issues."] },
-    ],
-    skills: ["Java", "Spring Boot", "Python", "FastAPI", "Sensible AI", "SenseML", "Docker", "AWS", "Appian"],
-  },
-  {
-    role: "Freelance Developer (Part-time)", company: "NRK Travels and BSH Taxi Services", duration: "2026 – Present", current: true,
-    groups: [
-      { heading: "", points: [
-        "NRK Travels (nrktravels.in, nrktravelsaccounts.com): booking website with React, Vite and Tailwind CSS; SabPaisa payments; SEO and mobile performance improvements.",
-        "BSH Taxi Services (bshtaxiservices.com, bshaccounts.in): booking website with Cashfree payments and automated WhatsApp and email notifications for trip assignment, start and cancellation.",
-        "Responsibilities across both: frontend, backend, database, deployment, debugging and testing.",
-      ] },
-    ],
-    skills: ["React", "Vite", "Tailwind CSS", "SabPaisa", "Cashfree", "WhatsApp API"],
-  },
-];
-
-const EDUCATION = [
-  { title: "B.Tech in Mechanical Engineering", school: "Sir C.R. Reddy College of Engineering, Eluru (JNTUK)", meta: "2022 – 2025 · CGPA 8.02" },
-  { title: "Diploma in Mechanical Engineering", school: "Government Polytechnic College, Vijayawada (SBTET)", meta: "2018 – 2021 · 67.04%" },
-];
-const CERTS = [
-  { name: "Java Full Stack", issuer: "SDI NSDC", year: "2025" },
-  { name: "Java Programming", issuer: "Internz Learn", year: "2025" },
-  { name: "Python Programming", issuer: "Udemy", year: "2024" },
-  { name: "Machine Learning using Python", issuer: "Inspire Softech Solutions", year: "2024" },
-];
-
-const EMAIL = "maheshadhapureddy1216@gmail.com";
-const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-
-// ── Helpers ─────────────────────────────────────────────────────────────────
-function TypedText({ strings }) {
-  const [text, setText] = useState("");
+// ── Reusable Primitives ─────────────────────────────────────────────────────
+function TypedText({ strings, paused }) {
+  const [text, setText] = useState(strings[0]);
   const [i, setI] = useState(0);
   const [del, setDel] = useState(false);
 
   useEffect(() => {
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (paused || reduced) {
+      setText(strings[0]);
+      return;
+    }
+
     const full = strings[i];
-    let delay = del ? 40 : 90;
-    if (!del && text === full) delay = 1800;
+    let delay = del ? 34 : 72;
+    if (!del && text === full) delay = 1750;
     const t = setTimeout(() => {
       if (!del && text === full) setDel(true);
-      else if (del && text === "") { setDel(false); setI((i + 1) % strings.length); }
-      else setText(del ? full.slice(0, text.length - 1) : full.slice(0, text.length + 1));
+      else if (del && text === "") {
+        setDel(false);
+        setI((prev) => (prev + 1) % strings.length);
+      } else {
+        setText(del ? full.slice(0, text.length - 1) : full.slice(0, text.length + 1));
+      }
     }, delay);
     return () => clearTimeout(t);
-  }, [text, del, i, strings]);
+  }, [text, del, i, strings, paused]);
 
-  return <span>{text}</span>;
+  return <span className="typed-text">{text}</span>;
 }
 
-function Reveal({ children, className = "", as: Tag = "div", delay = 0, ...rest }) {
+// Track global scroll direction so scroll-up and scroll-down reveals animate naturally
+let lastScrollY = typeof window !== "undefined" ? window.scrollY : 0;
+let scrollDirection = "down";
+if (typeof window !== "undefined") {
+  window.addEventListener(
+    "scroll",
+    () => {
+      const y = window.scrollY;
+      if (Math.abs(y - lastScrollY) > 2) {
+        scrollDirection = y > lastScrollY ? "down" : "up";
+        lastScrollY = y;
+      }
+    },
+    { passive: true }
+  );
+}
+
+function Reveal({
+  children,
+  className = "",
+  as: Tag = "div",
+  delay = 0,
+  variant = "pop",
+  ...rest
+}) {
   const ref = useRef(null);
   const [shown, setShown] = useState(false);
+  const [dir, setDir] = useState("down");
+
   useEffect(() => {
     const el = ref.current;
-    if (!el || !("IntersectionObserver" in window)) { setShown(true); return; }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setShown(true); io.disconnect(); } }, { threshold: 0.08 });
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!el || reduced || !("IntersectionObserver" in window)) {
+      setShown(true);
+      return;
+    }
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setDir(scrollDirection);
+          setShown(true);
+        } else {
+          // Reset only once fully outside the viewport so scrolling back up re-opens with action
+          const r = entry.boundingClientRect;
+          if (r.top > window.innerHeight * 0.96 || r.bottom < window.innerHeight * 0.04) {
+            setDir(r.top > 0 ? "down" : "up");
+            setShown(false);
+          }
+        }
+      },
+      { threshold: 0.04, rootMargin: "20px 0px 20px 0px" }
+    );
     io.observe(el);
     return () => io.disconnect();
   }, []);
+
   return (
-    <Tag ref={ref} className={`reveal ${shown ? "in" : ""} ${className}`} style={{ transitionDelay: `${delay}ms` }} {...rest}>
+    <Tag
+      ref={ref}
+      data-dir={dir}
+      data-variant={variant}
+      className={`reveal ${shown ? "in" : ""} ${className}`}
+      style={{ transitionDelay: shown ? `${delay}ms` : "0ms" }}
+      {...rest}
+    >
       {children}
     </Tag>
   );
 }
 
-function Head({ eyebrow, title, sub, action }) {
+function SectionHead({ eyebrow, title, sub, action }) {
   return (
-    <div className="head">
+    <Reveal className="head" variant="clip">
       <div>
-        <span className="eyebrow">{eyebrow}</span>
+        <span className="eyebrow">
+          <span className="eyebrow-dot" aria-hidden="true" />
+          {eyebrow}
+        </span>
         <h2>{title}</h2>
         {sub && <p className="head-sub">{sub}</p>}
       </div>
       {action}
-    </div>
+    </Reveal>
   );
 }
 
-// ── Nav ─────────────────────────────────────────────────────────────────────
-function Nav({ active }) {
-  const [open, setOpen] = useState(false);
-  const click = (id) => { setOpen(false); go(id); };
+function AnimatedStat({ value, label, detail }) {
+  const match = /^(\d+(?:\.\d+)?)(.*)$/.exec(value);
+  const target = match ? parseFloat(match[1]) : null;
+  const decimals = match && match[1].includes(".") ? match[1].split(".")[1].length : 0;
+  const suffix = match ? match[2] : "";
+  const [display, setDisplay] = useState(value);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (target === null) return;
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || !("IntersectionObserver" in window)) {
+      setDisplay(value);
+      return;
+    }
+    const el = ref.current;
+    if (!el) return;
+
+    let rafId = 0;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        const start = performance.now();
+        const dur = 950;
+        const tick = (now) => {
+          const p = Math.min(1, (now - start) / dur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          const cur = (eased * target).toFixed(decimals);
+          setDisplay(`${cur}${suffix}`);
+          if (p < 1) rafId = requestAnimationFrame(tick);
+        };
+        rafId = requestAnimationFrame(tick);
+      },
+      { threshold: 0.3 }
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(rafId);
+    };
+  }, [target, decimals, suffix, value]);
+
   return (
-    <nav className="nav">
-      <div className="brand" onClick={() => click("home")}>
-        <span className="brand-mark">M</span>
-        <span className="brand-text"><strong>Mahesh Adhapureddy</strong><small>Junior Software Engineer</small></span>
-      </div>
-      <ul className="nav-links">
-        {NAV.map(([id, label]) => (
-          <li key={id} className={active === id ? "on" : ""} onClick={() => click(id)}>{label}</li>
-        ))}
-      </ul>
-      <button className="nav-cta" onClick={() => click("contact")}>Let's Talk <FaArrowRight /></button>
-      <button className="menu-btn" aria-label="Menu" onClick={() => setOpen(!open)}>{open ? <FaTimes /> : <FaBars />}</button>
-      <div className={`mobile-menu ${open ? "open" : ""}`}>
-        {NAV.map(([id, label]) => (
-          <div key={id} className={`mobile-link ${active === id ? "on" : ""}`} onClick={() => click(id)}>{label}</div>
-        ))}
-      </div>
-    </nav>
+    <TiltCard className="stat-card">
+      <strong ref={ref} className="grad-text">
+        {display}
+      </strong>
+      <span className="stat-label">{label}</span>
+      <small>{detail}</small>
+    </TiltCard>
   );
 }
 
-// ── Hero ────────────────────────────────────────────────────────────────────
-function Hero() {
+// ── Header / Navigation ─────────────────────────────────────────────────────
+function Nav({
+  active,
+  scrolled,
+  navHidden,
+  theme,
+  onToggleTheme,
+  motionPaused,
+  onToggleMotion,
+  onOpenCmd,
+}) {
+  const [open, setOpen] = useState(false);
+  const navRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    const onDown = (e) => {
+      if (navRef.current && !navRef.current.contains(e.target)) setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+
+  const click = (id) => {
+    setOpen(false);
+    go(id);
+  };
+
+  return (
+    <header className={`nav-shell${scrolled ? " scrolled" : ""}${navHidden && !open ? " tucked" : ""}`}>
+      <nav ref={navRef} className="nav" aria-label="Primary">
+        <button type="button" className="brand" onClick={() => click("home")} aria-label="Mahesh Adhapureddy home">
+          <span className="brand-mark" aria-hidden="true">
+            M
+          </span>
+          <span className="brand-text">
+            <strong>Mahesh</strong>
+            <small>Java Developer</small>
+          </span>
+        </button>
+
+        <ul className="nav-links">
+          {NAV.map(([id, label]) => (
+            <li key={id}>
+              <button
+                type="button"
+                className={active === id ? "on" : ""}
+                aria-current={active === id ? "location" : undefined}
+                onClick={() => click(id)}
+              >
+                {label}
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <div className="nav-controls">
+          <button
+            type="button"
+            className="cmd-trigger mono"
+            onClick={onOpenCmd}
+            aria-label="Open command palette"
+          >
+            <FaSearch aria-hidden="true" />
+            <span className="cmd-k">Ctrl K</span>
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onToggleMotion}
+            aria-label={motionPaused ? "Play background animations" : "Pause background animations"}
+            title={motionPaused ? "Play animations" : "Pause animations"}
+          >
+            {motionPaused ? <FaPlay /> : <FaPause />}
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onToggleTheme}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+          >
+            {theme === "dark" ? <FaSun /> : <FaMoon />}
+          </button>
+
+          <button type="button" className="nav-cta" onClick={() => click("contact")}>
+            Let&apos;s Talk <FaArrowRight aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            className="menu-btn"
+            aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <FaTimes /> : <FaBars />}
+          </button>
+        </div>
+
+        <div className={`mobile-menu ${open ? "open" : ""}`} aria-hidden={!open}>
+          {NAV.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`mobile-link ${active === id ? "on" : ""}`}
+              onClick={() => click(id)}
+            >
+              {label}
+            </button>
+          ))}
+          <div className="mobile-actions">
+            <button type="button" className="btn glass sm wide" onClick={() => { setOpen(false); onOpenCmd(); }}>
+              <FaSearch /> Search / Actions
+            </button>
+            <a className="btn primary sm wide" href={RESUME_URL} download onClick={() => setOpen(false)}>
+              <FaDownload /> Resume
+            </a>
+          </div>
+        </div>
+      </nav>
+    </header>
+  );
+}
+
+// ── Hero Banner ─────────────────────────────────────────────────────────────
+function Hero({ motionPaused, onCopyEmail, onCopyPhone, onOpenResume }) {
   return (
     <section id="home" className="hero panel">
+      <div className="hero-beam" aria-hidden="true" />
+      <div className="hero-grid-bg" aria-hidden="true" />
       <div className="hero-copy">
-        <span className="eyebrow">Hello, I'm</span>
-        <h1>Mahesh<br />Adhapureddy</h1>
-        <h2 className="hero-role grad-text">
-          <TypedText strings={["Junior Software Engineer", "Java Developer", "Python Developer", "Spring Boot · FastAPI · REST APIs"]} />
-          <i className="caret" />
-        </h2>
-        <p className="lead">
-          I build backend-driven web applications and AI-powered automation, from insurance
-          document extraction to booking platforms with payments, in production.
-        </p>
-        <div className="btn-row">
-          <button className="btn dark" onClick={() => go("projects")}>View My Work <FaArrowRight /></button>
-          <a className="btn glass" href="/Mahesh_Adhapureddy_Resume.pdf" download>Download CV <FaDownload /></a>
+        <div className="hero-badges hero-anim d1">
+          <span className="status-pill">
+            <i aria-hidden="true" /> Open to Java Developer Roles · Hyderabad
+          </span>
+          <span className="mono version-pill">JAVA · SPRING BOOT · MICROSERVICES</span>
         </div>
-        <div className="trusted">
-          <small>Worked with</small>
+
+        <h1 id="main-content" tabIndex={-1} className="hero-anim d2">
+          Adhapureddy
+          <br />
+          <span className="shimmer-name">Mahesh</span>
+        </h1>
+
+        <h2 className="hero-role hero-anim d3">
+          <TypedText strings={ROLES} paused={motionPaused} />
+          <span className="caret" aria-hidden="true" />
+        </h2>
+
+        <p className="lead hero-anim d3">
+          Java Developer with 1.5 years of production experience building{" "}
+          <strong>Spring Boot microservices, REST APIs, and Spring Security (JWT/RBAC)</strong>{" "}
+          systems alongside <strong>Python (FastAPI), SQL, Docker, and AWS</strong> — plus{" "}
+          <strong>AI document automation</strong> (Sensible AI, SenseML) at 90–95% accuracy.
+        </p>
+
+        <div className="btn-row hero-anim d4">
+          <button type="button" className="btn primary" onClick={() => go("projects")}>
+            Explore Work <FaArrowRight aria-hidden="true" />
+          </button>
+          <button type="button" className="btn glass" onClick={onOpenResume}>
+            <MdOutlineAutoAwesome aria-hidden="true" /> Quick Resume
+          </button>
+          <a className="btn ghost" href={RESUME_URL} download>
+            Download CV <FaDownload aria-hidden="true" />
+          </a>
+        </div>
+
+        <div className="hero-kpis hero-anim d4" aria-label="Key career highlights">
           <div>
-            <span>Tech Tammina</span><span>NRK Travels</span><span>BSH Taxi</span><span>Medha XL</span>
+            <strong className="grad-text">Core + Adv.</strong>
+            <span>Java &amp; Spring Boot</span>
+          </div>
+          <div>
+            <strong className="grad-text">1.5 Yrs</strong>
+            <span>Production Microservices</span>
+          </div>
+          <div>
+            <strong className="grad-text">JWT · RBAC</strong>
+            <span>Spring Security + SQL</span>
+          </div>
+          <div>
+            <strong className="grad-text">5 Live</strong>
+            <span>Docker · AWS &amp; Web</span>
+          </div>
+        </div>
+
+        <div className="hero-quick hero-anim d4">
+          <button type="button" className="copy-email-chip mono" onClick={onCopyEmail}>
+            <FaCopy aria-hidden="true" /> {EMAIL}
+          </button>
+          <button type="button" className="copy-email-chip mono" onClick={onCopyPhone}>
+            <FaPhone aria-hidden="true" /> {PHONE}
+          </button>
+          <div className="hero-socials">
+            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub profile">
+              <FaGithub />
+            </a>
+            <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn profile">
+              <FaLinkedin />
+            </a>
+            <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Mahesh">
+              <FaWhatsapp />
+            </a>
+            <a href={`mailto:${EMAIL}`} aria-label="Send email">
+              <FaEnvelope />
+            </a>
+          </div>
+        </div>
+
+        <div className="trusted">
+          <small className="mono">SHIPPED PRODUCTION WORK FOR</small>
+          <div>
+            <span>Tech Tammina LLC</span>
+            <span>NRK Travels</span>
+            <span>BSH Taxi</span>
+            <span>Medha XL</span>
           </div>
         </div>
       </div>
 
       <div className="hero-visual">
-        <div className="photo-frame"><img src="/mahesh-photo.jpg" alt="Mahesh Adhapureddy" /></div>
-        <div className="orb-badge"><MdOutlineAutoAwesome /></div>
-        <div className="float-card exp-card"><strong>1+</strong><span>Years of<br />Experience</span></div>
-        <div className="float-card impact-card">
-          <small>Doc extraction accuracy</small>
-          <strong>90–95%</strong>
-          <svg viewBox="0 0 120 34" aria-hidden="true">
-            <defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stopColor="#a58bff" /><stop offset="1" stopColor="#6aa6ff" /></linearGradient></defs>
-            <path d="M2 28 C16 26 22 18 36 20 S58 10 72 13 98 5 118 4" fill="none" stroke="url(#sg)" strokeWidth="2.4" strokeLinecap="round" />
-          </svg>
+        <div className="portrait-wrap">
+          <div className="halo-ring" aria-hidden="true" />
+          <TiltCard tilt maxTilt={3.5} className="id-card glow-border">
+            <div className="id-card-inner">
+              <div className="id-card-top mono">
+                <span className="id-live">
+                  <i aria-hidden="true" /> HYD · 17.38° N
+                </span>
+                <span className="id-role-tag">JAVA DEV</span>
+              </div>
+
+              <div className="photo-frame">
+                <span className="corner tl" aria-hidden="true" />
+                <span className="corner tr" aria-hidden="true" />
+                <img src="/mahesh-photo.jpg" alt="Portrait of Adhapureddy Mahesh" />
+                <div className="photo-caption">
+                  <strong>Adhapureddy Mahesh</strong>
+                  <span className="mono">Spring Boot · Microservices · AWS</span>
+                </div>
+              </div>
+
+              <div className="id-card-stats">
+                <div className="id-stat">
+                  <strong className="gold-num">1.5</strong>
+                  <span>
+                    Yrs Production
+                    <br />
+                    Java &amp; Python
+                  </span>
+                </div>
+                <div className="id-divider" aria-hidden="true" />
+                <div className="id-stat spark">
+                  <div className="impact-head">
+                    <small>SenseML</small>
+                    <span className="mono live-tag">300+ docs</span>
+                  </div>
+                  <strong className="grad-text">90–95%</strong>
+                  <svg viewBox="0 0 120 24" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="sparkGrad" x1="0" x2="1">
+                        <stop offset="0" stopColor="#8b5cf6" />
+                        <stop offset="0.55" stopColor="#22d3ee" />
+                        <stop offset="1" stopColor="#f59e0b" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M2 20 C16 18 24 12 38 14 S62 7 76 9 99 4 118 3"
+                      fill="none"
+                      stroke="url(#sparkGrad)"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </TiltCard>
+        </div>
+
+        {/* Clickable core stack quick-jump pills */}
+        <div className="hero-chip-row" aria-label="Core stack quick links">
+          <button type="button" className="orbit-chip c-ai" onClick={() => go("skills")}>
+            <FaJava aria-hidden="true" /> Java 17
+          </button>
+          <button type="button" className="orbit-chip c-java" onClick={() => go("skills")}>
+            <MdOutlineAutoAwesome aria-hidden="true" /> Spring Boot
+          </button>
+          <button type="button" className="orbit-chip c-py" onClick={() => go("skills")}>
+            <FaPython aria-hidden="true" /> FastAPI
+          </button>
+          <button type="button" className="orbit-chip c-react" onClick={() => go("skills")}>
+            <SiReact aria-hidden="true" /> Docker · AWS
+          </button>
         </div>
       </div>
     </section>
   );
 }
 
+// ── Marquee Capability Banner ───────────────────────────────────────────────
+function MarqueeBanner({ paused, onToggle }) {
+  return (
+    <div className={`marquee-shell${paused ? " paused" : ""}`} aria-label="Core capabilities ticker">
+      <div className="marquee-track">
+        <div className="marquee-group">
+          {MARQUEE_ITEMS.map((item) => (
+            <span key={`a-${item}`} className="marquee-item">
+              <MdOutlineAutoAwesome aria-hidden="true" />
+              {item}
+            </span>
+          ))}
+        </div>
+        <div className="marquee-group" aria-hidden="true">
+          {MARQUEE_ITEMS.map((item) => (
+            <span key={`b-${item}`} className="marquee-item">
+              <MdOutlineAutoAwesome />
+              {item}
+            </span>
+          ))}
+        </div>
+      </div>
+      <button
+        type="button"
+        className="marquee-toggle"
+        onClick={onToggle}
+        aria-label={paused ? "Play capabilities banner" : "Pause capabilities banner"}
+        title={paused ? "Play banner" : "Pause banner"}
+      >
+        {paused ? <FaPlay /> : <FaPause />}
+      </button>
+    </div>
+  );
+}
+
+// ── AI Lab Section ──────────────────────────────────────────────────────────
+function AiLab({ onToast }) {
+  return (
+    <section id="prompt-lab" className="panel lab-panel">
+      <SectionHead
+        eyebrow="01 · Interactive Java & Engineering Lab"
+        title="Microservices Flow, Resume Q&A & AI Demo"
+        sub="Explore how I architect Java/Spring Boot microservices with JWT/RBAC, query my profile, or test the bonus SenseML extraction pipeline."
+      />
+      <Reveal delay={90}>
+        <PromptPlayground onNavigate={go} onToast={onToast} />
+      </Reveal>
+    </section>
+  );
+}
+
+// ── Recruiter Impact Pillars ────────────────────────────────────────────────
+function ImpactPillars() {
+  return (
+    <section className="pillars-band" aria-label="Key engineering strengths">
+      {IMPACT_PILLARS.map(({ Icon, color, title, metric, text }, idx) => (
+        <Reveal key={title} delay={idx * 70}>
+          <TiltCard tilt maxTilt={4} className="card pillar-card" style={{ "--c": color }}>
+            <div className="pillar-top">
+              <span className="svc-ico" aria-hidden="true">
+                <Icon />
+              </span>
+              <span className="mono pillar-metric">{metric}</span>
+            </div>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </TiltCard>
+        </Reveal>
+      ))}
+    </section>
+  );
+}
+
 // ── About ───────────────────────────────────────────────────────────────────
-function About() {
-  const stats = [["1+", "Year Experience"], ["7", "Projects Delivered"], ["5", "Live in Production"], ["100+", "Document Types"]];
+function About({ onCopySummary }) {
   return (
     <section id="about" className="panel about">
       <Reveal>
-        <span className="eyebrow">About me</span>
-        <h2>Building reliable backends,<br />shipping with purpose</h2>
+        <span className="eyebrow">
+          <span className="eyebrow-dot" aria-hidden="true" />
+          02 · Executive Summary
+        </span>
+        <h2>
+          Production-grade Java backends &amp; <span className="grad-text">AI-first velocity</span>
+        </h2>
         <div className="stat-row">
-          {stats.map(([v, l]) => (<div key={l} className="stat"><strong>{v}</strong><span>{l}</span></div>))}
+          {STATS.map((s) => (
+            <AnimatedStat key={s.label} {...s} />
+          ))}
         </div>
       </Reveal>
       <Reveal delay={120} className="about-text">
-        <p>I’m a <strong>Junior Software Engineer</strong> and <strong>Java / Python developer</strong> (Spring Boot, FastAPI) with 1+ year of experience and 7 projects delivered, 5 of them live in production.</p>
-        <p>At <strong>Tech Tammina LLC</strong>, I automate insurance document extraction with Sensible AI, LLM prompts and SenseML queries across 100+ document types at 90–95% accuracy, cutting processing time from hours to seconds. I also work on backend modules for the Agency Management System and the role-based Fleet Management System (Python, FastAPI, Docker, AWS).</p>
-        <p>Outside work, I freelance as a full-stack developer for NRK Travels and BSH Taxi Services, handling frontend, backend, database, payments (SabPaisa, Cashfree), deployment, debugging and testing.</p>
-        <a className="btn glass" href="/Mahesh_Adhapureddy_Resume.pdf" target="_blank" rel="noopener noreferrer">View Resume <FaArrowRight /></a>
+        <p>{RESUME_SUMMARY}</p>
+        <p>
+          At <strong>Tech Tammina LLC</strong>, I build and support{" "}
+          <strong>Spring Boot microservices, JWT/RBAC security, unit tests, and legacy JSP/JSF modules</strong>,
+          shipped an <strong>HTML to Excel Appian plugin</strong>, and automated insurance document
+          extraction with <strong>Sensible AI &amp; SenseML</strong> at{" "}
+          <strong>90–95% accuracy</strong> across 300+ document types.
+        </p>
+        <p>
+          As a freelance full-stack engineer for <strong>NRK Travels</strong> and{" "}
+          <strong>BSH Taxi Services</strong>, I own the entire lifecycle — stakeholder requirements,
+          React storefronts, MySQL, SabPaisa &amp; Cashfree gateways, automated WhatsApp/email
+          notifications, SEO, and deployment.
+        </p>
+        <div className="btn-row">
+          <a className="btn primary sm" href={RESUME_URL} target="_blank" rel="noopener noreferrer">
+            View Resume PDF <FaArrowRight aria-hidden="true" />
+          </a>
+          <button type="button" className="btn glass sm" onClick={onCopySummary}>
+            <FaCopy aria-hidden="true" /> Copy Summary
+          </button>
+          <button type="button" className="btn ghost sm" onClick={() => go("contact")}>
+            Hire / Contact
+          </button>
+        </div>
       </Reveal>
     </section>
   );
@@ -337,13 +650,27 @@ function About() {
 function Services() {
   return (
     <section id="services" className="panel">
-      <Head eyebrow="What I do" title="Services I Offer" />
+      <SectionHead
+        eyebrow="03 · What I deliver"
+        title="Capabilities & Services"
+        sub="Combining prompt engineering precision with production backend discipline."
+      />
       <div className="grid-4">
-        {SERVICES.map(({ Icon, color, title, text }, n) => (
-          <Reveal key={title} delay={n * 80} className="card service" style={{ "--c": color }}>
-            <span className="svc-ico"><Icon /></span>
-            <h3>{title}</h3>
-            <p>{text}</p>
+        {SERVICES.map(({ Icon, color, metric, metricLabel, title, text }, n) => (
+          <Reveal key={title} delay={n * 70}>
+            <TiltCard tilt maxTilt={5} className="card service" style={{ "--c": color }}>
+              <div className="svc-top">
+                <span className="svc-ico" aria-hidden="true">
+                  <Icon />
+                </span>
+                <div className="svc-metric mono">
+                  <strong>{metric}</strong>
+                  <small>{metricLabel}</small>
+                </div>
+              </div>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </TiltCard>
           </Reveal>
         ))}
       </div>
@@ -351,223 +678,372 @@ function Services() {
   );
 }
 
-// ── Technologies ────────────────────────────────────────────────────────────
+// ── Skills ──────────────────────────────────────────────────────────────────
 function Skills() {
+  const categories = useMemo(() => ["All", ...TECH.map((g) => g.group)], []);
+  const [filter, setFilter] = useState("All");
+  const [query, setQuery] = useState("");
+
+  const visibleGroups = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const base = filter === "All" ? TECH : TECH.filter((g) => g.group === filter);
+    if (!q) return base;
+    return base
+      .map((g) => ({
+        ...g,
+        items: g.items.filter(
+          (item) =>
+            item.name.toLowerCase().includes(q) || item.tag.toLowerCase().includes(q)
+        ),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [filter, query]);
+
   return (
     <section id="skills" className="panel">
-      <Head eyebrow="Tools & skills" title="Technologies I Use" />
+      <SectionHead
+        eyebrow="04 · Highlighted Stack"
+        title="Skills & Technologies"
+        sub="Filter by category or search any technology (e.g. Spring Boot, JWT, Docker, AWS, SenseML)."
+      />
+
+      <div className="controls-bar">
+        <div className="filter-row" role="tablist" aria-label="Skill categories">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              role="tab"
+              aria-selected={filter === cat}
+              className={`filter-pill${filter === cat ? " active" : ""}`}
+              onClick={() => setFilter(cat)}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="inline-search">
+          <FaSearch aria-hidden="true" />
+          <label htmlFor="skill-search-input" className="visually-hidden">
+            Search skills
+          </label>
+          <input
+            id="skill-search-input"
+            type="search"
+            placeholder="Find skill…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button
+              type="button"
+              className="clear-search"
+              onClick={() => setQuery("")}
+              aria-label="Clear skill search"
+            >
+              <FaTimes />
+            </button>
+          )}
+        </div>
+      </div>
+
       <div className="tech-groups">
-        {TECH.map((g) => (
-          <Reveal key={g.group} className="tech-group">
-            <h3>{g.group}</h3>
-            <div className="tech-grid">
-              {g.items.map(({ name, Icon, color }) => (
-                <div key={name} className="tech-tile" style={{ "--c": color }} title={name}>
-                  <span className="tech-ico"><Icon /></span>
-                  <span className="tech-name">{name}</span>
-                </div>
-              ))}
-            </div>
-          </Reveal>
-        ))}
-        <Reveal className="tech-group">
-          <h3>Core Concepts</h3>
-          <div className="chips">{CONCEPTS.map((c) => <span key={c} className="chip">{c}</span>)}</div>
+        {visibleGroups.length === 0 ? (
+          <div className="empty-state">
+            <p>No skills matched &ldquo;{query}&rdquo;.</p>
+            <button
+              type="button"
+              className="btn glass sm"
+              onClick={() => { setQuery(""); setFilter("All"); }}
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          visibleGroups.map((g) => (
+            <Reveal key={g.group} className="tech-group">
+              <div className="tech-group-head">
+                <h3>{g.group}</h3>
+                <span className="group-badge mono">{g.badge}</span>
+              </div>
+              <div className={`tech-grid${g.group === "AI & Automation" ? " flagship-grid" : ""}`}>
+                {g.items.map(({ name, Icon, color, level, tag }) => (
+                  <TiltCard
+                    key={name}
+                    className="tech-tile"
+                    style={{ "--c": color, "--lvl": `${level}%` }}
+                  >
+                    <div className="tech-tile-top">
+                      <span className="tech-ico" aria-hidden="true">
+                        <Icon />
+                      </span>
+                      <span className="tech-tag mono">{tag}</span>
+                    </div>
+                    <div className="tech-info">
+                      <span className="tech-name">{name}</span>
+                      <span className="tech-pct mono">{level}%</span>
+                    </div>
+                    <div className="skill-bar" aria-hidden="true">
+                      <i />
+                    </div>
+                  </TiltCard>
+                ))}
+              </div>
+            </Reveal>
+          ))
+        )}
+
+        <Reveal className="tech-group concepts-band">
+          <div className="tech-group-head">
+            <h3>Core Concepts &amp; Engineering Foundations</h3>
+          </div>
+          <div className="chips">
+            {CONCEPTS.map((c) => (
+              <span key={c} className="chip glowing-chip">
+                {c}
+              </span>
+            ))}
+          </div>
         </Reveal>
       </div>
     </section>
   );
 }
 
-// ── Live interface preview ──────────────────────────────────────────────────
-// Image order: 1) your own screenshot in /public/projects/<slug>.png (best quality)
-//              2) auto screenshot of the live site  3) fallback mock-up
-const shotUrl = (url, w = 900) => `https://s0.wp.com/mshots/v1/${encodeURIComponent(url)}?w=${w}&h=${Math.round(w * 0.625)}`;
-const hostOf = (url) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
-
-function Shot({ p, w = 900, className = "", fallback = null, auto = true }) {
-  const [src, setSrc] = useState(`/projects/${p.slug}.png`);
-  const [stage, setStage] = useState(0); // 0 local file, 1 auto screenshot, 2 failed
-  const [tries, setTries] = useState(0);
-  const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const onError = () => {
-    if (stage === 0 && auto) { setStage(1); setSrc(shotUrl(p.preview, w)); }
-    else setStage(2);
-  };
-  // mShots first returns a small "generating" placeholder; retry until the real image is ready
-  const onLoad = (e) => {
-    if (stage === 1 && e.target.naturalWidth < w * 0.6) {
-      if (tries >= 6) return setStage(2);
-      timer.current = setTimeout(() => { setTries(tries + 1); setSrc(`${shotUrl(p.preview, w)}&r=${tries + 1}`); }, 2500);
-    }
-  };
-  if (stage === 2) return fallback;
-  return <img className={`shot ${className}`} src={src} alt={`${p.title} interface`} onError={onError} onLoad={onLoad} />;
-}
-
-function ModalFallback({ p }) {
-  return (
-    <div className="modal-fallback">
-      <div className="mock-icons">{p.Icons.map((I, k) => <I key={k} />)}</div>
-      <h4>{p.title}</h4>
-      <p>{p.description}</p>
-      <div className="chips">{p.tags.map((t) => <span key={t}>{t}</span>)}</div>
-      <a className="btn dark" href={p.preview} target="_blank" rel="noopener noreferrer">Open live site <FaExternalLinkAlt /></a>
-    </div>
-  );
-}
-
-function FleetMock() {
-  const nav = ["Dashboard", "Vehicles", "Drivers", "Trips", "Accounts", "Reports"];
-  const stats = [["Vehicles", "24"], ["Active Trips", "9"], ["Income", "₹4.2L"], ["Expenses", "₹1.8L"]];
-  const rows = [["T-1042", "Innova", "HYD → VJA", "Running"], ["T-1041", "Dzire", "VJA → RJY", "Done"], ["T-1040", "Tempo", "HYD → TNI", "Done"], ["T-1039", "Ertiga", "RJY → VZG", "Pending"]];
-  return (
-    <div className="fleet-wrap" aria-hidden="true"><div className="fleet">
-      <aside>
-        <b>Fleet<br />Management</b>
-        {nav.map((n, i) => <span key={n} className={i === 0 ? "on" : ""}>{n}</span>)}
-      </aside>
-      <section>
-        <header><strong>Dashboard</strong><em>Trips · Vehicles · Accounts</em></header>
-        <div className="f-stats">{stats.map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</div>
-        <div className="f-main">
-          <div className="f-table">
-            <div className="f-th"><span>Trip</span><span>Vehicle</span><span>Route</span><span>Status</span></div>
-            {rows.map((r) => (
-              <div className="f-tr" key={r[0]}>{r.map((c, i) => <span key={i} className={i === 3 ? `st ${c.toLowerCase()}` : ""}>{c}</span>)}</div>
-            ))}
-          </div>
-          <div className="f-chart">{[46, 62, 40, 78, 58, 88, 70].map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div>
-        </div>
-      </section>
-    </div></div>
-  );
-}
-
-function BrowserFrame({ p, children }) {
-  return (
-    <div className="browser">
-      <div className="browser-bar">
-        <span className="dots"><i /><i /><i /></span>
-        <span className="addr">{hostOf(p.preview)}</span>
-      </div>
-      <div className="browser-view">{children}</div>
-    </div>
-  );
-}
-
-function PreviewModal({ p, onClose }) {
-  const [live, setLive] = useState(false);
-  useEffect(() => {
-    const k = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", k);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { window.removeEventListener("keydown", k); document.body.style.overflow = prev; };
-  }, [onClose]);
-  return createPortal(
-    <div className="modal-back" onClick={onClose} role="dialog" aria-modal="true" aria-label={`${p.title} preview`}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <div><h3>{p.title}</h3><small>{p.kind}</small></div>
-          <div className="modal-actions">
-            <button type="button" className={`btn glass sm${live ? " on" : ""}`} onClick={() => setLive(!live)}>{live ? "Screenshot" : "Live preview"}</button>
-            <a className="btn dark sm" href={p.preview} target="_blank" rel="noopener noreferrer">Open site <FaExternalLinkAlt /></a>
-            <button type="button" className="round-btn" onClick={onClose} aria-label="Close"><FaTimes /></button>
-          </div>
-        </div>
-        <BrowserFrame p={p}>
-          {live ? (
-            <iframe className="live-frame" src={p.preview} title={`${p.title} live`} referrerPolicy="no-referrer" />
-          ) : (
-            <Shot p={p} w={1400} className="shot-lg" auto={p.mock !== "fleet"} fallback={p.mock === "fleet" ? <FleetMock /> : <ModalFallback p={p} />} />
-          )}
-        </BrowserFrame>
-        {live && <p className="frame-note">Site blank ga kanipisthe adi embedding allow cheyyatledu — “Open site” click cheyyandi.</p>}
-      </div>
-    </div>,
-    document.body
-  );
-}
-
 // ── Projects ────────────────────────────────────────────────────────────────
 function Projects() {
-  const [open, setOpen] = useState(null);
+  const [filter, setFilter] = useState("All");
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState(null);
+
+  const visibleProjects = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return PROJECTS.filter((p) => {
+      const catOk = filter === "All" || p.category === filter;
+      if (!catOk) return false;
+      if (!q) return true;
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.kind.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q) ||
+        p.tags.some((t) => t.toLowerCase().includes(q))
+      );
+    });
+  }, [filter, query]);
+
   return (
     <section id="projects" className="panel">
-      <Head
-        eyebrow="Featured projects" title="Selected Work"
-        action={<a className="btn glass sm" href="https://github.com/Mahesh0227/" target="_blank" rel="noopener noreferrer">All on GitHub <FaArrowRight /></a>}
+      <SectionHead
+        eyebrow="05 · Featured Portfolio"
+        title="Selected Work"
+        sub="Search by tech (Spring Boot, JWT, React, SabPaisa, OpenAI) or click any card to inspect its live preview & case study."
+        action={
+          <a className="btn glass sm" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+            All on GitHub <FaArrowRight aria-hidden="true" />
+          </a>
+        }
       />
-      <div className="grid-3">
-        {PROJECTS.map((p, n) => (
-          <Reveal key={p.title} delay={(n % 3) * 80} className="card project">
-            {p.preview ? (
-              <button type="button" className="thumb has-shot" onClick={() => setOpen(p)} aria-label={`Preview ${p.title}`}
-                style={{ background: `linear-gradient(135deg, ${p.grad[0]}, ${p.grad[1]})` }}>
-                <BrowserFrame p={p}>
-                  {p.mock === "fleet" ? (
-                    <Shot p={p} auto={false} fallback={<FleetMock />} />
-                  ) : (
-                    <>
-                      <div className="mock-body fallback">
-                        <div className="mock-icons">{p.Icons.map((I, k) => <I key={k} />)}</div>
-                        <b /><b className="s" />
-                      </div>
-                      <Shot p={p} />
-                    </>
-                  )}
-                </BrowserFrame>
-                <span className="view-badge">View interface</span>
+
+      <div className="controls-bar">
+        <div className="filter-row" role="tablist" aria-label="Project categories">
+          {PROJECT_FILTERS.map((cat) => {
+            const count = cat === "All" ? PROJECTS.length : PROJECTS.filter((p) => p.category === cat).length;
+            return (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={filter === cat}
+                className={`filter-pill${filter === cat ? " active" : ""}`}
+                onClick={() => setFilter(cat)}
+              >
+                {cat} <span className="pill-count mono">{count}</span>
               </button>
-            ) : (
-              <div className="thumb" style={{ background: `linear-gradient(135deg, ${p.grad[0]}, ${p.grad[1]})` }}>
-                <div className="mock">
-                  <div className="mock-bar"><i /><i /><i /></div>
-                  <div className="mock-body">
-                    <div className="mock-icons">{p.Icons.map((I, k) => <I key={k} />)}</div>
-                    <b /><b className="s" />
+            );
+          })}
+        </div>
+
+        <div className="inline-search">
+          <FaSearch aria-hidden="true" />
+          <label htmlFor="project-search-input" className="visually-hidden">
+            Search projects by name or technology
+          </label>
+          <input
+            id="project-search-input"
+            type="search"
+            placeholder="Search projects or tech…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button
+              type="button"
+              className="clear-search"
+              onClick={() => setQuery("")}
+              aria-label="Clear project search"
+            >
+              <FaTimes />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <p className="results-meta mono" aria-live="polite">
+        Showing {visibleProjects.length} of {PROJECTS.length} projects
+      </p>
+
+      {visibleProjects.length === 0 ? (
+        <div className="empty-state">
+          <p>No projects matched &ldquo;{query}&rdquo;.</p>
+          <button
+            type="button"
+            className="btn glass sm"
+            onClick={() => { setQuery(""); setFilter("All"); }}
+          >
+            Show All Projects
+          </button>
+        </div>
+      ) : (
+        <div className="projects-grid">
+          {visibleProjects.map((p, n) => (
+            <Reveal
+              key={p.title}
+              delay={(n % 3) * 60}
+              className={`project-wrap${p.featured && filter === "All" && !query ? " featured-slot" : ""}`}
+            >
+              <TiltCard tilt maxTilt={3.5} className="card project" style={{ "--p-accent": p.accent }}>
+                <button
+                  type="button"
+                  className="thumb has-shot"
+                  onClick={() => setSelected(p)}
+                  aria-label={`Inspect ${p.title} ${p.preview ? "interface preview" : "case study"}`}
+                  style={{ background: `linear-gradient(135deg, ${p.grad[0]}, ${p.grad[1]})` }}
+                >
+                  {p.featured && <span className="featured-badge mono">★ Featured</span>}
+                {p.preview && (
+                  <span className="live-dot-badge mono" aria-label="Live in production">
+                    <i aria-hidden="true" /> Live
+                  </span>
+                )}
+                  <BrowserFrame p={p}>
+                    {p.mock === "fleet" ? (
+                      <Shot p={p} auto={false} fallback={<FleetMock />} />
+                    ) : p.preview ? (
+                      <>
+                        <div className="mock-body fallback">
+                          <div className="mock-icons" aria-hidden="true">
+                            {p.Icons.map((I, k) => (
+                              <I key={k} />
+                            ))}
+                          </div>
+                          <b />
+                          <b className="s" />
+                        </div>
+                        <Shot p={p} />
+                      </>
+                    ) : (
+                      <div className="internal-mock">
+                        <div className="mock-icons" aria-hidden="true">
+                          {p.Icons.map((I, k) => (
+                            <I key={k} />
+                          ))}
+                        </div>
+                        <span className="mono internal-label">{p.impact}</span>
+                        <div className="mock-lines" aria-hidden="true">
+                          <i />
+                          <i className="m" />
+                          <i className="s" />
+                        </div>
+                      </div>
+                    )}
+                  </BrowserFrame>
+                  <span className="view-badge">
+                    {p.preview ? "View interface" : "Open case study"}
+                  </span>
+                </button>
+
+                <div className="project-body">
+                  <div className="project-top">
+                    <div>
+                      <small className="mono project-kind">
+                        {p.kind}
+                        {p.date ? ` · ${p.date}` : ""}
+                      </small>
+                      <h3>{p.title}</h3>
+                    </div>
+                    {p.links[0] ? (
+                      <a
+                        className="round-btn"
+                        href={p.links[0].url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${p.title} — ${p.links[0].label}`}
+                      >
+                        <FaExternalLinkAlt />
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        className="round-btn"
+                        onClick={() => setSelected(p)}
+                        aria-label={`Open ${p.title} case study`}
+                      >
+                        <FaArrowRight />
+                      </button>
+                    )}
+                  </div>
+
+                  <p className="project-desc">{p.description}</p>
+                  <div className="impact-line mono">{p.impact}</div>
+
+                  <div className="chips">
+                    {p.tags.map((t) => (
+                      <span key={t} className="chip">
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="plinks">
+                    <button type="button" className="link-btn" onClick={() => setSelected(p)}>
+                      Case Study <FaArrowRight aria-hidden="true" />
+                    </button>
+                    {p.links.map((l) => (
+                      <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer">
+                        {l.label} <FaExternalLinkAlt aria-hidden="true" />
+                      </a>
+                    ))}
                   </div>
                 </div>
-              </div>
-            )}
-            <div className="project-body">
-            <div className="project-top">
-              <div><h3>{p.title}</h3><small>{p.kind}</small></div>
-              {p.links[0] && (
-                <a className="round-btn" href={p.links[0].url} target="_blank" rel="noopener noreferrer" aria-label={p.links[0].label}><FaExternalLinkAlt /></a>
-              )}
-            </div>
-            <p>{p.description}</p>
-            <div className="chips">{p.tags.map((t) => <span key={t} className="chip">{t}</span>)}</div>
-            {p.links.length > 0 && (
-              <div className="plinks">
-                {p.links.map((l) => (
-                  <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer">{l.label} <FaArrowRight /></a>
-                ))}
-              </div>
-            )}
-          </div>
-          </Reveal>
-        ))}
-      </div>
-      {open && <PreviewModal p={open} onClose={() => setOpen(null)} />}
+              </TiltCard>
+            </Reveal>
+          ))}
+        </div>
+      )}
+
+      <PreviewModal project={selected} onClose={() => setSelected(null)} />
     </section>
   );
 }
 
-// ── Process ─────────────────────────────────────────────────────────────────
+// ── Process Pipeline ────────────────────────────────────────────────────────
 function Process() {
   return (
     <section id="process" className="panel">
-      <Head eyebrow="How I work" title="My Development Process" />
+      <SectionHead
+        eyebrow="06 · Engineering Workflow"
+        title="How I Ship Reliable AI & Web Systems"
+      />
       <div className="steps">
-        {STEPS.map(([t, d], n) => (
-          <Reveal key={t} delay={n * 70} className="card step">
-            <span className="step-no">0{n + 1}</span>
-            <h3>{t}</h3>
-            <p>{d}</p>
+        <div className="steps-beam" aria-hidden="true" />
+        {STEPS.map((step, n) => (
+          <Reveal key={step.num} delay={n * 70}>
+            <TiltCard className="card step">
+              <span className="step-no mono">{step.num}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </TiltCard>
           </Reveal>
         ))}
       </div>
@@ -579,27 +1055,63 @@ function Process() {
 function Experience() {
   return (
     <section id="experience" className="panel">
-      <Head eyebrow="Career" title="Experience" sub="My professional journey and real-world work." />
+      <SectionHead
+        eyebrow="07 · Career Journey"
+        title="Experience"
+        sub="Production engineering roles and client platforms shipped end to end."
+      />
       <div className="timeline">
-        {EXPERIENCES.map((e) => (
-          <Reveal key={e.role} className="tl-item">
-            <span className="tl-dot"><FaBriefcase /></span>
-            <div className="card tl-card">
+        {EXPERIENCES.map((e, idx) => (
+          <Reveal key={e.role} variant={idx % 2 === 0 ? "left" : "right"} delay={idx * 90} className="tl-item">
+            <span className="tl-dot" aria-hidden="true">
+              <FaBriefcase />
+            </span>
+            <TiltCard className="card tl-card">
               <div className="tl-top">
-                <div><h3>{e.role}</h3><h4>{e.company}</h4></div>
+                <div>
+                  <h3>{e.role}</h3>
+                  <h4>{e.company}</h4>
+                </div>
                 <div className="tl-badges">
-                  <span className="pill">{e.duration}</span>
-                  {e.current && <span className="pill live"><i /> Currently working</span>}
+                  <span className="pill mono">{e.duration}</span>
+                  {e.current && (
+                    <span className="pill live">
+                      <i aria-hidden="true" /> Currently active
+                    </span>
+                  )}
                 </div>
               </div>
+              {idx === 0 && (
+                <div className="tl-kpis mono">
+                  <span><strong>300+</strong> Doc Types</span>
+                  <span><strong>90–95%</strong> Accuracy</span>
+                  <span><strong>Hrs → Sec</strong> Speedup</span>
+                  <span><strong>Docker · AWS</strong> Prod</span>
+                </div>
+              )}
               {e.groups.map((g, gi) => (
-                <div key={gi} className="tl-group">
-                  {g.heading && <h5>{g.heading}</h5>}
-                  <ul>{g.points.map((p, i) => <li key={i}>{p}</li>)}</ul>
+                <div key={gi} className={`tl-group${gi > 0 ? " divided" : ""}`}>
+                  {g.heading && (
+                    <h5 className="tl-subhead">
+                      <span className="tl-sub-idx mono">0{gi + 1}</span>
+                      {g.heading}
+                    </h5>
+                  )}
+                  <ul>
+                    {g.points.map((pt, i) => (
+                      <li key={i}>{pt}</li>
+                    ))}
+                  </ul>
                 </div>
               ))}
-              <div className="chips">{e.skills.map((s) => <span key={s} className="chip">{s}</span>)}</div>
-            </div>
+              <div className="chips">
+                {e.skills.map((s) => (
+                  <span key={s} className="chip">
+                    {s}
+                  </span>
+                ))}
+              </div>
+            </TiltCard>
           </Reveal>
         ))}
       </div>
@@ -607,27 +1119,43 @@ function Experience() {
   );
 }
 
-// ── Education ───────────────────────────────────────────────────────────────
+// ── Education & Certifications ──────────────────────────────────────────────
 function Education() {
   return (
     <section id="education" className="panel">
-      <Head eyebrow="Learning" title="Education & Certifications" />
+      <SectionHead eyebrow="08 · Credentials" title="Education & Certifications" />
       <div className="grid-2">
         <div>
-          <h3 className="sub-h">Education</h3>
+          <h3 className="sub-h mono">Education</h3>
           {EDUCATION.map((e) => (
-            <Reveal key={e.title} className="card edu">
-              <span className="edu-ico"><FaGraduationCap /></span>
-              <div><h4>{e.title}</h4><p>{e.school}</p><small>{e.meta}</small></div>
+            <Reveal key={e.title}>
+              <TiltCard className="card edu">
+                <span className="edu-ico" aria-hidden="true">
+                  <FaGraduationCap />
+                </span>
+                <div>
+                  <h4>{e.title}</h4>
+                  <p>{e.school}</p>
+                  <small className="mono">{e.meta}</small>
+                </div>
+              </TiltCard>
             </Reveal>
           ))}
         </div>
         <div>
-          <h3 className="sub-h">Certifications</h3>
+          <h3 className="sub-h mono">Certifications</h3>
           {CERTS.map((c) => (
-            <Reveal key={c.name} className="card edu">
-              <span className="edu-ico cert"><FaCertificate /></span>
-              <div><h4>{c.name}</h4><p>{c.issuer}</p><small>{c.year}</small></div>
+            <Reveal key={c.name}>
+              <TiltCard className="card edu">
+                <span className="edu-ico cert" aria-hidden="true">
+                  <FaCertificate />
+                </span>
+                <div>
+                  <h4>{c.name}</h4>
+                  <p>{c.issuer}</p>
+                  <small className="mono">{c.year}</small>
+                </div>
+              </TiltCard>
             </Reveal>
           ))}
         </div>
@@ -637,76 +1165,716 @@ function Education() {
 }
 
 // ── Contact ─────────────────────────────────────────────────────────────────
-function Contact() {
-  const [f, setF] = useState({ name: "", email: "", project: "Web Application", message: "" });
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const submit = (e) => {
-    e.preventDefault();
-    const subject = encodeURIComponent(`${f.project} enquiry from ${f.name}`);
-    const body = encodeURIComponent(`${f.message}\n\n— ${f.name} (${f.email})`);
-    window.location.href = `mailto:${EMAIL}?subject=${subject}&body=${body}`;
+function Contact({ onCopyEmail, onCopyPhone, copied, copiedPhone, onToast }) {
+  const projectTypes = [
+    "Java Developer Role",
+    "Spring Boot / Microservices",
+    "Full-Stack Web App",
+    "AI Automation",
+    "Freelance Build",
+  ];
+  const [f, setF] = useState({ name: "", email: "", project: projectTypes[0], message: "" });
+  const [status, setStatus] = useState("idle"); // "idle" | "sending" | "sent" | "error"
+  const [lastDraft, setLastDraft] = useState(null);
+  const [errorMsg, setErrorMsg] = useState("");
+  const set = (k) => (e) => setF((prev) => ({ ...prev, [k]: e.target.value }));
+
+  const buildUrls = (draft) => {
+    const subject = `${draft.project} enquiry from ${draft.name}`;
+    const body = `${draft.message}\n\n— ${draft.name} (${draft.email})`;
+    const encS = encodeURIComponent(subject);
+    const encB = encodeURIComponent(body);
+    return {
+      subject,
+      body,
+      mailto: `mailto:${EMAIL}?subject=${encS}&body=${encB}`,
+      gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL)}&su=${encS}&body=${encB}`,
+      whatsapp: `${WHATSAPP_HREF}?text=${encodeURIComponent(`Hi Mahesh,\n\nTopic: ${draft.project}\nName: ${draft.name}\nEmail: ${draft.email}\n\n${draft.message}`)}`,
+    };
   };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const trimmed = {
+      name: f.name.trim(),
+      email: f.email.trim(),
+      project: f.project,
+      message: f.message.trim(),
+    };
+    if (!trimmed.name || !trimmed.email || !trimmed.message) {
+      setErrorMsg("Please fill in your name, email, and message.");
+      return;
+    }
+
+    setErrorMsg("");
+    setLastDraft(trimmed);
+    setStatus("sending");
+
+    try {
+      const res = await fetch(`https://formsubmit.co/ajax/${EMAIL}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          name: trimmed.name,
+          email: trimmed.email,
+          _subject: `[Portfolio] ${trimmed.project} from ${trimmed.name}`,
+          _replyto: trimmed.email,
+          topic: trimmed.project,
+          message: trimmed.message,
+          _captcha: "false",
+          _template: "table",
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === "false") {
+        throw new Error(data.message || "Email relay could not deliver right now.");
+      }
+
+      setStatus("sent");
+      setF({ name: "", email: "", project: projectTypes[0], message: "" });
+      onToast?.("Message sent successfully to Mahesh!");
+    } catch (err) {
+      setStatus("error");
+      setErrorMsg(
+        err?.message || "Direct send failed — use Gmail, WhatsApp, or Copy Draft below."
+      );
+      onToast?.("Use Gmail or WhatsApp below to send instantly.");
+    }
+  };
+
+  const copyDraft = async () => {
+    const src = lastDraft || f;
+    const { subject, body } = buildUrls(src);
+    try {
+      await navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`);
+      onToast?.("Message draft copied to clipboard");
+    } catch {
+      onToast?.(`Email: ${EMAIL}`);
+    }
+  };
+
+  const activeDraft = lastDraft || f;
+  const urls = buildUrls(activeDraft);
+
   return (
     <section id="contact" className="panel contact">
-      <div className="contact-info">
-        <span className="eyebrow">Let's connect</span>
-        <h2>Have a project in mind?<br />Let's build something great together.</h2>
-        <a className="c-row" href={`mailto:${EMAIL}`}><span><FaEnvelope /></span>{EMAIL}</a>
-        <a className="c-row" href="https://www.linkedin.com/in/adhapureddymahesh1216/" target="_blank" rel="noopener noreferrer"><span><FaLinkedin /></span>LinkedIn</a>
-        <a className="c-row" href="https://github.com/Mahesh0227/" target="_blank" rel="noopener noreferrer"><span><FaGithub /></span>GitHub</a>
-        <div className="c-row static"><span><FaMapMarkerAlt /></span>Hyderabad, India</div>
-        <div className="orb" aria-hidden="true" />
-      </div>
-      <form className="form card" onSubmit={submit}>
-        <div className="f-row">
-          <input required placeholder="Your name" value={f.name} onChange={set("name")} />
-          <input required type="email" placeholder="Your email" value={f.email} onChange={set("email")} />
+      <Reveal className="contact-info">
+        <span className="eyebrow">
+          <span className="eyebrow-dot" aria-hidden="true" />
+          09 · Direct Recruiter & Client Contact
+        </span>
+        <h2>
+          Ready to ship Java, APIs &amp; AI?
+          <br />
+          <span className="grad-text">Let&apos;s connect.</span>
+        </h2>
+        <p className="contact-lead">
+          Open to full-time Java / Backend / Full-Stack / AI Engineer roles and end-to-end
+          freelance web or automation projects.
+        </p>
+
+        <div className="contact-rows">
+          <button type="button" className="c-row copy-row" onClick={onCopyEmail}>
+            <span aria-hidden="true">{copied ? <FaCheck /> : <FaEnvelope />}</span>
+            <strong>{EMAIL}</strong>
+            <em className="mono">{copied ? "Copied!" : "Copy"}</em>
+          </button>
+          <button type="button" className="c-row copy-row" onClick={onCopyPhone}>
+            <span aria-hidden="true">{copiedPhone ? <FaCheck /> : <FaPhone />}</span>
+            <strong>{PHONE}</strong>
+            <em className="mono">{copiedPhone ? "Copied!" : "Copy"}</em>
+          </button>
+          <a className="c-row" href={PHONE_HREF}>
+            <span aria-hidden="true">
+              <FaPhone />
+            </span>
+            <strong>Call Directly</strong>
+            <FaExternalLinkAlt className="row-arrow" aria-hidden="true" />
+          </a>
+          <a className="c-row" href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer">
+            <span aria-hidden="true">
+              <FaWhatsapp />
+            </span>
+            <strong>WhatsApp · Quick Reply</strong>
+            <FaExternalLinkAlt className="row-arrow" aria-hidden="true" />
+          </a>
+          <a className="c-row" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+            <span aria-hidden="true">
+              <FaLinkedin />
+            </span>
+            <strong>LinkedIn · adhapureddymahesh1216</strong>
+            <FaExternalLinkAlt className="row-arrow" aria-hidden="true" />
+          </a>
+          <a className="c-row" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+            <span aria-hidden="true">
+              <FaGithub />
+            </span>
+            <strong>GitHub · @Mahesh0227</strong>
+            <FaExternalLinkAlt className="row-arrow" aria-hidden="true" />
+          </a>
+          <div className="c-row static">
+            <span aria-hidden="true">
+              <FaMapMarkerAlt />
+            </span>
+            <strong>{LOCATION} (IST · Remote OK)</strong>
+          </div>
         </div>
-        <select value={f.project} onChange={set("project")}>
-          <option>Web Application</option><option>Backend / API</option><option>AI Automation</option>
-          <option>Payments Integration</option><option>Other</option>
-        </select>
-        <textarea required rows={5} placeholder="Your message" value={f.message} onChange={set("message")} />
-        <button className="btn dark wide" type="submit">Send Message <FaPaperPlane /></button>
-      </form>
+      </Reveal>
+
+      <Reveal delay={100}>
+        <form className="form card" onSubmit={submit}>
+          <div className="form-status-bar mono">
+            <span className="fs-dot" aria-hidden="true" />
+            <span>Available for Java Developer &amp; freelance builds · Fast response</span>
+          </div>
+          <div className="form-chip-group" role="group" aria-label="Select enquiry topic">
+            {projectTypes.map((type) => (
+              <button
+                key={type}
+                type="button"
+                className={`topic-pill${f.project === type ? " on" : ""}`}
+                onClick={() => setF((prev) => ({ ...prev, project: type }))}
+              >
+                {type}
+              </button>
+            ))}
+          </div>
+
+          <div className="f-row">
+            <div className="field">
+              <label htmlFor="contact-name">Name</label>
+              <input
+                id="contact-name"
+                required
+                placeholder="Your name"
+                value={f.name}
+                onChange={set("name")}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="contact-email">Email</label>
+              <input
+                id="contact-email"
+                required
+                type="email"
+                placeholder="you@company.com"
+                value={f.email}
+                onChange={set("email")}
+              />
+            </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="contact-message">Message</label>
+            <textarea
+              id="contact-message"
+              required
+              rows={5}
+              placeholder="Tell me about the role, project scope, or automation goal…"
+              value={f.message}
+              onChange={set("message")}
+            />
+          </div>
+
+          <div className="form-submit-row">
+            <button
+              className="btn primary"
+              type="submit"
+              disabled={status === "sending"}
+            >
+              {status === "sending" ? "Sending…" : "Send Message"}{" "}
+              <FaPaperPlane aria-hidden="true" />
+            </button>
+            <a
+              className="btn glass"
+              href={urls.whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <FaWhatsapp aria-hidden="true" /> WhatsApp
+            </a>
+          </div>
+
+          {errorMsg && status !== "error" && (
+            <p className="form-error" role="alert">
+              {errorMsg}
+            </p>
+          )}
+
+          {status === "sent" && (
+            <div className="form-feedback success" role="status">
+              <div className="ff-head">
+                <FaCheck aria-hidden="true" />
+                <strong>Message sent successfully!</strong>
+              </div>
+              <p>Thanks for reaching out — Mahesh will reply to {lastDraft?.email} soon.</p>
+              <div className="ff-actions">
+                <button type="button" onClick={() => setStatus("idle")}>
+                  Send another
+                </button>
+                <a href={urls.whatsapp} target="_blank" rel="noopener noreferrer">
+                  Follow up on WhatsApp
+                </a>
+              </div>
+            </div>
+          )}
+
+          {status === "error" && (
+            <div className="form-feedback warn" role="alert">
+              <div className="ff-head">
+                <strong>Direct send unavailable right now</strong>
+              </div>
+              <p>{errorMsg}</p>
+              <div className="ff-actions">
+                <a href={urls.gmail} target="_blank" rel="noopener noreferrer">
+                  Open Gmail
+                </a>
+                <a href={urls.whatsapp} target="_blank" rel="noopener noreferrer">
+                  Send via WhatsApp
+                </a>
+                <a href={urls.mailto}>Mail App</a>
+                <button type="button" onClick={copyDraft}>
+                  Copy Draft
+                </button>
+              </div>
+            </div>
+          )}
+        </form>
+      </Reveal>
     </section>
   );
 }
 
-// ── App ─────────────────────────────────────────────────────────────────────
+// ── Floating Quick Dock ─────────────────────────────────────────────────────
+function FloatingDock({ visible, progress, onOpenCmd, theme, onToggleTheme, motionPaused, onToggleMotion }) {
+  return (
+    <div className={`floating-dock${visible ? " show" : ""}`} role="toolbar" aria-label="Quick actions">
+      <button type="button" onClick={onOpenCmd} aria-label="Open command palette" title="Command Palette (Ctrl+K)">
+        <FaSearch />
+      </button>
+      <button
+        type="button"
+        onClick={onToggleMotion}
+        aria-label={motionPaused ? "Resume animations" : "Pause animations"}
+        title={motionPaused ? "Resume animations" : "Pause animations"}
+      >
+        {motionPaused ? <FaPlay /> : <FaPause />}
+      </button>
+      <button
+        type="button"
+        onClick={onToggleTheme}
+        aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+        title="Toggle theme"
+      >
+        {theme === "dark" ? <FaSun /> : <FaMoon />}
+      </button>
+      <button
+        type="button"
+        className="dock-top"
+        onClick={() => go("home")}
+        aria-label="Scroll back to top"
+        title="Back to top"
+        style={{ "--prog": `${Math.round(progress * 100)}%` }}
+      >
+        <FaArrowUp />
+      </button>
+    </div>
+  );
+}
+
+// ── Cursor Aura (silky GPU lerp follower) ───────────────────────────────────
+function CursorAura({ paused }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || paused) return;
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const coarse =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(pointer: coarse)").matches;
+    if (reduced || coarse) return;
+
+    let tx = window.innerWidth / 2;
+    let ty = window.innerHeight / 3;
+    let cx = tx;
+    let cy = ty;
+    let rafId = 0;
+
+    const onMove = (e) => {
+      tx = e.clientX;
+      ty = e.clientY;
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+
+    const tick = () => {
+      cx += (tx - cx) * 0.085;
+      cy += (ty - cy) * 0.085;
+      el.style.transform = `translate3d(${cx - 210}px, ${cy - 210}px, 0)`;
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("pointermove", onMove);
+    };
+  }, [paused]);
+
+  return <div ref={ref} className="cursor-aura" aria-hidden="true" />;
+}
+
+// ── Desktop Vertical Section Rail ───────────────────────────────────────────
+function SectionRail({ active }) {
+  return (
+    <aside className="section-rail" aria-label="Page sections">
+      {NAV.map(([id, label], idx) => (
+        <button
+          key={id}
+          type="button"
+          className={`rail-dot${active === id ? " on" : ""}`}
+          onClick={() => go(id)}
+          aria-label={`Jump to ${label}`}
+          aria-current={active === id ? "location" : undefined}
+        >
+          <span className="rail-tip mono">
+            0{idx + 1} {label}
+          </span>
+        </button>
+      ))}
+    </aside>
+  );
+}
+
+// ── Mobile Bottom App Bar (thumb-friendly, visible ≤ 860px) ─────────────────
+function MobileTabBar({ active, onOpenCmd }) {
+  const items = [
+    ["home", "Home", FaHome],
+    ["prompt-lab", "Lab", FaProjectDiagram],
+    ["skills", "Skills", FaCode],
+    ["projects", "Work", FaBriefcase],
+    ["contact", "Contact", FaEnvelope],
+  ];
+  return (
+    <nav className="mobile-tab-bar" aria-label="Mobile quick navigation">
+      {items.map(([id, label, Icon]) => (
+        <button
+          key={id}
+          type="button"
+          className={`mtb-btn${active === id ? " on" : ""}`}
+          aria-current={active === id ? "location" : undefined}
+          onClick={() => go(id)}
+        >
+          <Icon aria-hidden="true" />
+          <span>{label}</span>
+        </button>
+      ))}
+      <button
+        type="button"
+        className="mtb-btn"
+        onClick={onOpenCmd}
+        aria-label="Open quick search"
+      >
+        <FaSearch aria-hidden="true" />
+        <span>Search</span>
+      </button>
+    </nav>
+  );
+}
+
+// ── Main App ────────────────────────────────────────────────────────────────
 export default function App() {
   const [active, setActive] = useState("home");
+  const [scrolled, setScrolled] = useState(false);
+  const [navHidden, setNavHidden] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [theme, setTheme] = useState("dark");
+  const [motionPaused, setMotionPaused] = useState(false);
+  useSmoothScroll({ paused: motionPaused });
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [resumeOpen, setResumeOpen] = useState(false);
+  const [inspectedProject, setInspectedProject] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const [copiedPhone, setCopiedPhone] = useState(false);
+  const [toast, setToast] = useState("");
+  const toastTimer = useRef(null);
+  const supportsScrollTimeline = useMemo(
+    () =>
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("(animation-timeline: scroll()) and (animation-range: 0% 100%)"),
+    []
+  );
 
+  const showToast = useCallback((msg) => {
+    setToast(msg);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 2600);
+  }, []);
+
+  const copyEmail = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL);
+      setCopied(true);
+      showToast(`Copied ${EMAIL}`);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      showToast(EMAIL);
+    }
+  }, [showToast]);
+
+  const copyPhone = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(PHONE);
+      setCopiedPhone(true);
+      showToast(`Copied ${PHONE}`);
+      setTimeout(() => setCopiedPhone(false), 2000);
+    } catch {
+      showToast(PHONE);
+    }
+  }, [showToast]);
+
+  const copySummary = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(RESUME_SUMMARY);
+      showToast("Copied 30-second resume summary");
+    } catch {
+      showToast("Summary ready in About section");
+    }
+  }, [showToast]);
+
+  // Apply theme attribute to root html
   useEffect(() => {
-    const map = { process: "projects", education: "experience" };
-    const ids = ["home", "about", "services", "skills", "projects", "process", "experience", "education", "contact"];
+    document.documentElement.setAttribute("data-theme", theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#070811" : "#f3f1fb");
+  }, [theme]);
+
+  // Ctrl+K / Cmd+K shortcut for Command Palette
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Scroll tracking (progress bar + scroll-up smart nav + hero parallax variable)
+  useEffect(() => {
+    let ticking = false;
+    let prevY = window.scrollY;
+    const update = () => {
+      const y = window.scrollY;
+      const doc = document.documentElement;
+      const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+      setScrolled(y > 36);
+      setProgress(Math.min(1, Math.max(0, y / max)));
+
+      // Smoothly tuck navbar when scrolling down; pop open immediately when scrolling UP
+      if (y < 140) {
+        setNavHidden(false);
+      } else if (y - prevY > 10) {
+        setNavHidden(true);
+      } else if (prevY - y > 6) {
+        setNavHidden(false);
+      }
+      prevY = y;
+
+      // Subtle GPU parallax offset consumed by Hero visual & aurora layers
+      doc.style.setProperty("--scroll-y", `${Math.min(y, 900).toFixed(1)}px`);
+      ticking = false;
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Active nav section tracking
+  useEffect(() => {
+    const map = {
+      about: "home",
+      services: "prompt-lab",
+      process: "projects",
+      education: "experience",
+    };
+    const ids = [
+      "home",
+      "prompt-lab",
+      "about",
+      "services",
+      "skills",
+      "projects",
+      "process",
+      "experience",
+      "education",
+      "contact",
+    ];
+    if (!("IntersectionObserver" in window)) return;
     const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => { if (e.isIntersecting) setActive(map[e.target.id] || e.target.id); }),
-      { rootMargin: "-40% 0px -55% 0px" }
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) setActive(map[e.target.id] || e.target.id);
+        });
+      },
+      { rootMargin: "-38% 0px -54% 0px" }
     );
-    ids.forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
     return () => io.disconnect();
   }, []);
 
   return (
-    <div className="App">
-      <div className="bg-orb o1" /><div className="bg-orb o2" /><div className="bg-orb o3" />
-      <Nav active={active} />
+    <div className={`App${motionPaused ? " motion-paused" : ""}`}>
+      <a href="#main-content" className="skip-link visually-hidden">
+        Skip to main content
+      </a>
+
+      {/* Scroll-driven top progress indicator */}
+      <div
+        className="scroll-progress"
+        aria-hidden="true"
+        style={supportsScrollTimeline ? undefined : { transform: `scaleX(${progress})` }}
+      />
+
+      {/* Ambient animated background layers */}
+      <div className="noise-layer" aria-hidden="true" />
+      <InteractiveCursor paused={motionPaused} />
+      <div className="aurora-layer" aria-hidden="true">
+        <span className="aurora a1" />
+        <span className="aurora a2" />
+        <span className="aurora a3" />
+      </div>
+      <NeuralCanvas theme={theme} paused={motionPaused} />
+
+      <SectionRail active={active} />
+
+      <Nav
+        active={active}
+        scrolled={scrolled}
+        navHidden={navHidden}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+        motionPaused={motionPaused}
+        onToggleMotion={() => setMotionPaused((v) => !v)}
+        onOpenCmd={() => setCmdOpen(true)}
+      />
+
       <main>
-        <Hero />
-        <About />
+        <Hero
+          motionPaused={motionPaused}
+          onCopyEmail={copyEmail}
+          onCopyPhone={copyPhone}
+          onOpenResume={() => setResumeOpen(true)}
+        />
+        <MarqueeBanner paused={motionPaused} onToggle={() => setMotionPaused((v) => !v)} />
+        <Reveal variant="pop">
+          <BentoShowcase onOpenResume={() => setResumeOpen(true)} />
+        </Reveal>
+        <AiLab onToast={showToast} />
+        <About onCopySummary={copySummary} />
+        <ImpactPillars />
         <Services />
-        <Skills />
+        <SkillsShowcase
+          Reveal={Reveal}
+          onNavigate={go}
+          onInspectProject={(p) => setInspectedProject(p)}
+        />
         <Projects />
-        <Process />
+        <SdlcFlow Reveal={Reveal} />
         <Experience />
         <Education />
-        <Contact />
+        <Contact
+          onCopyEmail={copyEmail}
+          onCopyPhone={copyPhone}
+          copied={copied}
+          copiedPhone={copiedPhone}
+          onToast={showToast}
+        />
       </main>
+
       <footer className="footer">
-        <p>&copy; {new Date().getFullYear()} Mahesh Adhapureddy · Junior Software Engineer</p>
-        <button onClick={() => go("home")}>Back to top ↑</button>
+        <div className="footer-left">
+          <p>&copy; {new Date().getFullYear()} Adhapureddy Mahesh · Java Developer</p>
+          <span className="mono footer-hint">Press Ctrl+K for quick launcher · {PHONE}</span>
+        </div>
+        <div className="footer-right">
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+          <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+            LinkedIn
+          </a>
+          <a href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer">
+            WhatsApp
+          </a>
+          <button type="button" onClick={() => go("home")}>
+            Back to top ↑
+          </button>
+        </div>
       </footer>
+
+      <FloatingDock
+        visible={scrolled}
+        progress={progress}
+        onOpenCmd={() => setCmdOpen(true)}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+        motionPaused={motionPaused}
+        onToggleMotion={() => setMotionPaused((v) => !v)}
+      />
+
+      <MobileTabBar active={active} onOpenCmd={() => setCmdOpen(true)} />
+
+      <CommandPalette
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        onNavigate={go}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+        motionPaused={motionPaused}
+        onToggleMotion={() => setMotionPaused((v) => !v)}
+        onCopyEmail={copyEmail}
+        onCopyPhone={copyPhone}
+        onCopySummary={copySummary}
+        onOpenResume={() => setResumeOpen(true)}
+      />
+
+      <ResumeModal
+        open={resumeOpen}
+        onClose={() => setResumeOpen(false)}
+        onCopyEmail={copyEmail}
+        onCopyPhone={copyPhone}
+        onCopySummary={copySummary}
+      />
+
+      <PreviewModal
+        project={inspectedProject}
+        onClose={() => setInspectedProject(null)}
+      />
+
+      <div className={`toast${toast ? " show" : ""}`} role="status" aria-live="polite">
+        {toast && (
+          <>
+            <FaCheck aria-hidden="true" /> {toast}
+          </>
+        )}
+      </div>
     </div>
   );
 }
